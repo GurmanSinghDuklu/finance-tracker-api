@@ -2,7 +2,7 @@
 
 Newman/Postman API test suite for the [Personal Finance Tracker](https://github.com/GurmanSinghDuklu/personal-finance-tracker) REST API. Built as a portfolio piece demonstrating SDET skills: test strategy, API testing, and CI/CD integration.
 
-![API Tests](https://github.com/GurmanSinghDuklu/finance-tracker-api-tests/actions/workflows/api-tests.yml/badge.svg)
+![API Tests](https://github.com/GurmanSinghDuklu/finance-tracker-api/actions/workflows/api-tests.yml/badge.svg)
 
 ## Test Strategy
 
