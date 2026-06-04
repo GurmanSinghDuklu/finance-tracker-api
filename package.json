@@ -1,0 +1,11 @@
+{
+  "name": "finance-tracker-api-tests",
+  "version": "1.0.0",
+  "description": "Newman API test suite for the Personal Finance Tracker REST API",
+  "scripts": {
+    "test": "newman run collections/finance-tracker.postman_collection.json --environment environments/local.postman_environment.json --reporters cli"
+  },
+  "devDependencies": {
+    "newman": "^6.1.0"
+  }
+}
