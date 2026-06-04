@@ -43,8 +43,12 @@
                   "    pm.expect(body.type).to.eql('INCOME');",
                   "    pm.expect(body.category).to.eql('salary');",
                   "    pm.expect(body.date).to.eql('2024-01-01');",
-                  "    pm.sendRequest({ url: pm.variables.get('baseUrl') + '/api/transactions/' + body.id, method: 'DELETE' }, () => {});",
-                  "});"
+                  "});",
+                  "// Cleanup: runs regardless of assertion outcomes",
+                  "const createdId = pm.response.json().id;",
+                  "if (createdId) {",
+                  "    pm.sendRequest({ url: pm.variables.get('baseUrl') + '/api/transactions/' + createdId, method: 'DELETE' }, () => {});",
+                  "}"
                 ]
               }
             }
