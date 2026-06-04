@@ -226,6 +226,168 @@
           }
         }
       ]
+    },
+    {
+      "name": "Transactions - Validation Errors (400)",
+      "item": [
+        {
+          "name": "POST missing description - returns 400",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                "pm.test('fieldErrors contains description', () => {",
+                "    const body = pm.response.json();",
+                "    pm.expect(body).to.have.property('fieldErrors');",
+                "    pm.expect(body.fieldErrors).to.have.property('description');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"amount\":100,\"type\":\"INCOME\",\"category\":\"salary\",\"date\":\"2024-01-01\"}" },
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        },
+        {
+          "name": "POST missing amount - returns 400",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                "pm.test('fieldErrors contains amount', () => {",
+                "    pm.expect(pm.response.json().fieldErrors).to.have.property('amount');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"description\":\"Test\",\"type\":\"INCOME\",\"category\":\"salary\",\"date\":\"2024-01-01\"}" },
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        },
+        {
+          "name": "POST negative amount - returns 400",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                "pm.test('fieldErrors contains amount', () => {",
+                "    pm.expect(pm.response.json().fieldErrors).to.have.property('amount');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"description\":\"Test\",\"amount\":-50,\"type\":\"INCOME\",\"category\":\"salary\",\"date\":\"2024-01-01\"}" },
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        },
+        {
+          "name": "POST missing type - returns 400",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                "pm.test('fieldErrors contains type', () => {",
+                "    pm.expect(pm.response.json().fieldErrors).to.have.property('type');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"description\":\"Test\",\"amount\":100,\"category\":\"salary\",\"date\":\"2024-01-01\"}" },
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        },
+        {
+          "name": "POST missing category - returns 400",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                "pm.test('fieldErrors contains category', () => {",
+                "    pm.expect(pm.response.json().fieldErrors).to.have.property('category');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"description\":\"Test\",\"amount\":100,\"type\":\"INCOME\",\"date\":\"2024-01-01\"}" },
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        },
+        {
+          "name": "POST missing date - returns 400",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                "pm.test('fieldErrors contains date', () => {",
+                "    pm.expect(pm.response.json().fieldErrors).to.have.property('date');",
+                "});"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"description\":\"Test\",\"amount\":100,\"type\":\"INCOME\",\"category\":\"salary\"}" },
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        },
+        {
+          "name": "PUT with invalid body - returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('PUT with invalid body returns 400', (done) => {",
+                  "    const created = pm.response.json();",
+                  "    pm.expect(pm.response.code).to.eql(201);",
+                  "    pm.sendRequest({",
+                  "        url: pm.variables.get('baseUrl') + '/api/transactions/' + created.id,",
+                  "        method: 'PUT',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: { mode: 'raw', raw: JSON.stringify({ description: '', amount: -1, type: 'INCOME', category: '', date: '2024-01-01' }) }",
+                  "    }, (err, res) => {",
+                  "        pm.expect(res.code).to.eql(400);",
+                  "        pm.expect(res.json()).to.have.property('fieldErrors');",
+                  "        pm.sendRequest({ url: pm.variables.get('baseUrl') + '/api/transactions/' + created.id, method: 'DELETE' }, () => { done(); });",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"description\":\"Seed for invalid PUT\",\"amount\":100,\"type\":\"INCOME\",\"category\":\"salary\",\"date\":\"2024-01-01\"}"
+            },
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        }
+      ]
     }
   ]
 }
