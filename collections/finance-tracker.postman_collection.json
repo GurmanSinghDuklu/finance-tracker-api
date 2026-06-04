@@ -1,0 +1,230 @@
+{
+  "info": {
+    "name": "Finance Tracker API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Transactions - Happy Path",
+      "item": [
+        {
+          "name": "GET /api/transactions - returns 200 and array",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is an array', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        },
+        {
+          "name": "POST /api/transactions - returns 201 and created object",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response has required fields', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('id');",
+                  "    pm.expect(body.description).to.eql('Test salary');",
+                  "    pm.expect(body.amount).to.eql(1000);",
+                  "    pm.expect(body.type).to.eql('INCOME');",
+                  "    pm.expect(body.category).to.eql('salary');",
+                  "    pm.expect(body.date).to.eql('2024-01-01');",
+                  "    pm.collectionVariables.set('cleanupId', body.id);",
+                  "});",
+                  "pm.test('Cleanup: delete created transaction', async () => {",
+                  "    const id = pm.collectionVariables.get('cleanupId');",
+                  "    await pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/transactions/' + id, method: 'DELETE' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"description\":\"Test salary\",\"amount\":1000,\"type\":\"INCOME\",\"category\":\"salary\",\"date\":\"2024-01-01\"}"
+            },
+            "url": "{{baseUrl}}/api/transactions"
+          }
+        },
+        {
+          "name": "GET /api/transactions/:id - returns 200 and correct object",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const payload = JSON.stringify({description:'Seed for GET by ID',amount:50,type:'EXPENSE',category:'food',date:'2024-01-01'});",
+                  "pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/transactions', method: 'POST', header: {'Content-Type':'application/json'}, body: {mode:'raw',raw:payload} }, (err, res) => {",
+                  "    pm.collectionVariables.set('testId', res.json().id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response has correct id', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('testId'));",
+                  "    pm.expect(body.description).to.eql('Seed for GET by ID');",
+                  "});",
+                  "pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/transactions/' + pm.collectionVariables.get('testId'), method: 'DELETE' }, () => {});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/transactions/{{testId}}"
+          }
+        },
+        {
+          "name": "GET /api/transactions/category/:category - returns 200 and filtered array",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const payload = JSON.stringify({description:'Seed for category filter',amount:30,type:'EXPENSE',category:'transport',date:'2024-01-01'});",
+                  "pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/transactions', method: 'POST', header: {'Content-Type':'application/json'}, body: {mode:'raw',raw:payload} }, (err, res) => {",
+                  "    pm.collectionVariables.set('categoryTestId', res.json().id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is an array', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "pm.test('All items have category transport', () => {",
+                  "    pm.response.json().forEach(t => pm.expect(t.category).to.eql('transport'));",
+                  "});",
+                  "pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/transactions/' + pm.collectionVariables.get('categoryTestId'), method: 'DELETE' }, () => {});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/transactions/category/transport"
+          }
+        },
+        {
+          "name": "GET /api/transactions/summary - returns 200 with summary fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response has summary fields', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('totalIncome');",
+                  "    pm.expect(body).to.have.property('totalExpenses');",
+                  "    pm.expect(body).to.have.property('netBalance');",
+                  "    pm.expect(body.totalIncome).to.be.a('number');",
+                  "    pm.expect(body.totalExpenses).to.be.a('number');",
+                  "    pm.expect(body.netBalance).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/transactions/summary"
+          }
+        },
+        {
+          "name": "PUT /api/transactions/:id - returns 200 and updated object",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const payload = JSON.stringify({description:'Seed for PUT',amount:200,type:'INCOME',category:'freelance',date:'2024-01-01'});",
+                  "pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/transactions', method: 'POST', header: {'Content-Type':'application/json'}, body: {mode:'raw',raw:payload} }, (err, res) => {",
+                  "    pm.collectionVariables.set('putTestId', res.json().id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response reflects update', () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.description).to.eql('Updated description');",
+                  "    pm.expect(body.amount).to.eql(999);",
+                  "});",
+                  "pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/transactions/' + pm.collectionVariables.get('putTestId'), method: 'DELETE' }, () => {});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"description\":\"Updated description\",\"amount\":999,\"type\":\"INCOME\",\"category\":\"freelance\",\"date\":\"2024-01-01\"}"
+            },
+            "url": "{{baseUrl}}/api/transactions/{{putTestId}}"
+          }
+        },
+        {
+          "name": "DELETE /api/transactions/:id - returns 204",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const payload = JSON.stringify({description:'Seed for DELETE',amount:10,type:'EXPENSE',category:'misc',date:'2024-01-01'});",
+                  "pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/transactions', method: 'POST', header: {'Content-Type':'application/json'}, body: {mode:'raw',raw:payload} }, (err, res) => {",
+                  "    pm.collectionVariables.set('deleteTestId', res.json().id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/transactions/{{deleteTestId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
